@@ -1,11 +1,11 @@
-from django.db import models
 from django.contrib.auth import get_user_model
+from django.db import models
 
 User = get_user_model()
 MAX_LENGTH = 256
 
 
-class BaseModel(models.Model):
+class PublishableModel(models.Model):
     is_published = models.BooleanField(
         verbose_name='Опубликовано',
         default=True,
@@ -19,7 +19,7 @@ class BaseModel(models.Model):
         abstract = True
 
 
-class Location(BaseModel):
+class Location(PublishableModel):
     name = models.CharField(
         max_length=MAX_LENGTH,
         verbose_name='Название места'
@@ -33,7 +33,7 @@ class Location(BaseModel):
         return self.name
 
 
-class Category(BaseModel):
+class Category(PublishableModel):
     title = models.CharField(
         max_length=MAX_LENGTH,
         verbose_name='Заголовок'
@@ -42,8 +42,10 @@ class Category(BaseModel):
     slug = models.SlugField(
         unique=True,
         verbose_name='Идентификатор',
-        help_text='Идентификатор страницы для URL; разрешены символы латиницы,'
-        ' цифры, дефис и подчёркивание.'
+        help_text=(
+            'Идентификатор страницы для URL; разрешены символы латиницы,'
+            ' цифры, дефис и подчёркивание.'
+        )
     )
 
     class Meta:
@@ -51,10 +53,13 @@ class Category(BaseModel):
         verbose_name_plural = 'Категории'
 
     def __str__(self):
-        return self.title
+        title_preview = self.title[:30]
+        if len(self.title) > 30:
+            title_preview += '...'
+        return f'{title_preview} ({self.slug})'
 
 
-class Post(BaseModel):
+class Post(PublishableModel):
     title = models.CharField(
         max_length=MAX_LENGTH,
         verbose_name='Заголовок'
@@ -64,13 +69,14 @@ class Post(BaseModel):
     )
     pub_date = models.DateTimeField(
         verbose_name='Дата и время публикации',
-        help_text='Если установить дату и время в будущем — '
-        'можно делать отложенные публикации.'
+        help_text=(
+            'Если установить дату и время в будущем — '
+            'можно делать отложенные публикации.'
+        )
     )
     author = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        related_name='posts',
         verbose_name='Автор публикации'
     )
     location = models.ForeignKey(
@@ -78,20 +84,23 @@ class Post(BaseModel):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='posts',
         verbose_name='Местоположение'
     )
     category = models.ForeignKey(
         Category,
         on_delete=models.SET_NULL,
         null=True,
-        related_name='posts',
         verbose_name='Категория'
     )
 
     class Meta:
         verbose_name = 'публикация'
         verbose_name_plural = 'Публикации'
+        default_related_name = 'posts'
+        ordering = ['-pub_date']
 
     def __str__(self):
-        return self.title
+        title_preview = self.title[:50]
+        if len(self.title) > 50:
+            title_preview += '...'
+        return f'{title_preview}'
